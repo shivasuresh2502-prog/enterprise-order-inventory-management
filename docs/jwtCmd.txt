@@ -1,0 +1,62 @@
+PS G:\> cd .\enterprise-order-inventory-management\local-secrets\jwt\
+PS G:\enterprise-order-inventory-management\local-secrets\jwt> openssl genpkey -algorithm RSA `
+>>   -pkeyopt rsa_keygen_bits:2048 `
+>>   -out local-secrets\jwt\private.pem
+genpkey: Can't open "local-secrets\jwt\private.pem" for writing, No such file or directory
+Error writing to outfile: 'local-secrets\jwt\private.pem'. Error: No such file or directory
+PS G:\enterprise-order-inventory-management\local-secrets\jwt> cd ..
+PS G:\enterprise-order-inventory-management\local-secrets> cd ..
+PS G:\enterprise-order-inventory-management> openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out local-secrets\jwt\private.pem
+PS G:\enterprise-order-inventory-management> openssl pkey -in local-secrets\jwt\private.pem -pubout -out local-secrets\jwt\public.pem
+PS G:\enterprise-order-inventory-management> Get-ChildItem local-secrets\jwt
+
+
+    Directory: G:\enterprise-order-inventory-management\local-secrets\jwt
+
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a----        03-12-2026     17:22           1704 private.pem
+-a----        03-12-2026     17:23            451 public.pem
+
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out local-secrets\jwt\private.pem
+
+openssl pkey -in local-secrets\jwt\private.pem -pubout -out local-secrets\jwt\public.pem
+
+
+
+Test-Path "G:\enterprise-order-inventory-management\local-secrets\jwt\private.pem"
+
+Test-Path "G:\enterprise-order-inventory-management\local-secrets\jwt\public.pem"
+
+PS C:\Users\Shiva> cd ..
+PS C:\Users> cd ..
+PS C:\> cd G:/
+PS G:\> cd .\enterprise-order-inventory-management\local-secrets\jwt\
+PS G:\enterprise-order-inventory-management\local-secrets\jwt> Test-Path "G:\enterprise-order-inventory-management\local-secrets\jwt\private.pem"
+True
+PS G:\enterprise-order-inventory-management\local-secrets\jwt> Test-Path "G:\enterprise-order-inventory-management\local-secrets\jwt\public.pem"
+True
+PS G:\enterprise-order-inventory-management\local-secrets\jwt> openssl pkey -in "G:\enterprise-order-inventory-management\local-secrets\jwt\private.pem" -check -noout
+Key is valid
+PS G:\enterprise-order-inventory-management\local-secrets\jwt> openssl pkey -pubin -in "G:\enterprise-order-inventory-management\local-secrets\jwt\public.pem" -text -noout
+Public-Key: (2048 bit)
+Modulus:
+    c2:8f:ee:78:e5:7e:82:f1:73:62:a3:fc:0c:95:6b:2d:
+    fa:20:84:ed:0a:8b:65:fd:2e:75:7a:94:cf:22:86:43:
+    08:4f:8d:64:82:4e:69:a6:49:35:d8:2e:c2:05:fa:21:
+    5e:b6:ea:0d:da:f5:de:34:32:51:33:c7:89:f1:f0:ee:
+    b1:d1:da:b3:7a:17:73:ce:bb:a8:f1:2f:2f:d7:9c:b7:
+    61:8b:ed:31:24:6c:a8:0b:b1:6e:3f:30:a7:27:8c:03:
+    15:c1:1b:b7:59:8a:d6:bc:ca:a6:4f:cf:17:1f:6d:e4:
+    fe:b6:53:1e:63:e5:a8:c2:2e:a0:d2:eb:8e:25:88:06:
+    75:e8:f4:69:ac:5f:79:58:9f:64:1a:e8:c7:fd:dd:d8:
+    d0:eb:91:26:f6:f3:0f:2c:80:45:a9:6c:33:83:29:33:
+    af:f2:e8:6c:54:74:26:b7:dd:65:32:bb:61:1e:c4:91:
+    2f:59:46:d8:54:1f:9c:09:91:2d:75:c8:4c:b5:70:46:
+    93:c7:bb:bc:b6:b1:3f:8e:ff:79:f7:2c:90:b9:7d:d3:
+    a4:2f:16:71:35:74:df:f1:f5:f9:5c:df:a6:1c:58:2e:
+    5a:06:9b:b2:53:8f:d1:64:f4:83:68:49:69:4c:71:3d:
+    6a:e4:d6:c3:00:84:c6:50:1e:02:c9:06:09:31:b8:2f
+Exponent: 65537 (0x10001)
+PS G:\enterprise-order-inventory-management\local-secrets\jwt>

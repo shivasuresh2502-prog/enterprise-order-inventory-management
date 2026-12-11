@@ -1,0 +1,1057 @@
+Enterprise Order & Inventory Management System
+Interview-focused development
+ 8-week roadmap
+
+
+We'll approach this as a real enterprise software project, not as a tutorial CRUD application.
+
+Your objective is to build a project that allows you to confidently answer questions such as:
+- How does JWT authentication work internally in Spring Security?
+- How do multiple microservices communicate?
+- How do you prevent two customers from purchasing the last available product?
+- How do you handle distributed transactions?
+- What happens when Kafka is unavailable?
+- How do you implement lazy loading and HTTP interceptors in Angular?
+- How do you secure communication between microservices?
+- How do you handle failures without losing order information?
+At the end, you should have a working full-stack application and understand the architecture well enough to explain and defend your implementation in an interview.
+1. Project overview
+Project name: Enterprise Order & Inventory Management System (EOIMS)
+
+Business requirement
+
+An electronics company wants an application to manage its products, customers, inventory, orders, payments and notifications.
+
+There are three types of users:
+Role	Permissions
+ADMIN	Manage users, products, inventory and reports
+CUSTOMER	Browse products, manage cart and place orders
+INVENTORY_MANAGER	Manage stock and monitor inventory
+
+Example business workflow
+
+A customer logs in and purchases two laptops.
+Order processing workflow
+1. Customer login
+   
+   Auth Service validates credentials and generates JWT.
+2. Browse products
+   
+   Product Service retrieves product information from PostgreSQL.
+3. Place order
+   
+   Order Service receives the checkout request.
+4. Reserve inventory
+   
+   Inventory Service checks availability and reserves stock through REST.
+5. Process payment
+   
+   Payment Service simulates payment processing through REST.
+6. Confirm order
+   
+   Order Service updates the order status.
+7. Send notification
+   
+   Kafka delivers the order-confirmation event to Notification Service, which sends an email.
+
+This workflow will be our main business use case throughout the project.
+
+2. Complete system architecture
+We'll use a microservices architecture with independent databases, synchronous REST communication and asynchronous Kafka communication.
+
+
+
+
+
+
+
+
+linkedin.com
+
+
+Here is the architecture we will implement:
+Angular Frontend
+
+Customer portal · Admin dashboard · Inventory dashboard
+
+HTTPS / REST + JWT
+
+Spring Cloud API Gateway
+
+Routing · Authentication validation · Rate limiting · CORS
+
+
+Auth Service
+
+JWT · Users · Roles
+
+
+Product Service
+
+Catalog · Categories
+
+
+Inventory Service
+
+Stock · Reservation
+
+
+Order Service
+
+Checkout · Saga
+
+
+Payment Service
+
+Payment processing
+
+
+Notification Service
+
+Email · Kafka
+
+
+
+REST communication
+Kafka events
+
+Independent PostgreSQL databases
+
+One database per microservice
+
+Infrastructure
+
+Eureka Discovery · Kafka · Docker · Redis (optional)
+
+
+3. Microservices responsibilities
+We'll create six Spring Boot services and two infrastructure applications.
+Application	Port	Responsibility
+API Gateway	8080	Single entry point
+Auth Service	8081	Registration, login, JWT
+Product Service	8082	Product and category management
+Inventory Service	8083	Stock management
+Order Service	8084	Order processing
+Payment Service	8085	Payment simulation
+Notification Service	8086	Email notifications
+Eureka Server	8761	Service discovery
+
+We'll use these port numbers consistently throughout development.
+Auth Service
+Features:
+- User registration.
+- Login and logout.
+- Password hashing using BCrypt.
+- JWT access-token generation.
+- Refresh-token management.
+- Role-based access control.
+- Password reset.
+Important interview concepts:
+
+UserDetailsService, PasswordEncoder, AuthenticationManager, SecurityFilterChain, OncePerRequestFilter, GrantedAuthority.
+Product Service
+Features:
+- Create, update and delete products.
+- Product search.
+- Category management.
+- Product pagination and sorting.
+- Product availability information.
+Important concepts:
+- Spring Data JPA.
+- DTO pattern.
+- Specification API.
+- Entity relationships.
+- Pagination using Pageable.
+Inventory Service
+Features:
+- Add stock.
+- Update stock.
+- Reserve stock.
+- Release reserved stock.
+- Low-stock notifications.
+Important concepts:
+- @Transactional.
+- Optimistic locking.
+- Pessimistic locking.
+- Concurrent requests.
+- Database isolation levels.
+Order Service
+This is the main business service.
+
+Features:
+- Create order.
+- Add order items.
+- Calculate order total.
+- Track order status.
+- Cancel order.
+- Order history.
+- Coordinate inventory and payment services.
+Important concepts:
+- Transaction management.
+- Saga Pattern.
+- REST communication.
+- Kafka producer.
+- Idempotency.
+- Outbox Pattern.
+Payment Service
+Features:
+- Simulate payment.
+- Generate transaction reference.
+- Maintain payment history.
+- Handle successful and failed transactions.
+We won't integrate a real payment gateway initially. Simulated payments will be sufficient to demonstrate distributed transactions.
+Notification Service
+Features:
+- Consume Kafka events.
+- Send order confirmation emails.
+- Send payment confirmation emails.
+- Send cancellation emails.
+- Maintain notification history.
+- Retry failed notifications.
+Important concepts:
+- Kafka consumer groups.
+- Event-driven architecture.
+- Retry and dead-letter topics.
+- Spring Boot Mail.
+- Asynchronous processing.
+
+4. Communication architecture: REST vs Kafka
+This is an important interview topic, so we'll make the distinction very clear.
+Scenario	Communication	Reason
+Angular → Gateway	REST	Request/response
+Gateway → Auth	REST	Authentication
+Gateway → Product	REST	Retrieve product
+Order → Inventory	REST	Immediate stock reservation result
+Order → Payment	REST	Immediate payment result
+Order → Notification	Kafka	Asynchronous notification
+Order → Analytics (future)	Kafka	Independent processing
+
+REST example
+Order Service
+     |
+     | POST /api/inventory/reserve
+     |
+     v
+Inventory Service
+     |
+     | Check available stock
+     | Reserve stock
+     |
+     v
+Return success / failure
+
+
+Kafka example
+Order Service
+     |
+     | Publish ORDER_CONFIRMED
+     v
+Kafka Topic
+     |
+     v
+Notification Service
+     |
+     | Consume event
+     | Send email
+     v
+Customer receives email
+
+
+We will also implement a retry mechanism and dead-letter topic.
+
+Important architecture decision: We'll initially use REST for inventory and payment operations, and Kafka for notifications. Later, we'll introduce a Saga orchestrator in Order Service and an Outbox Pattern to improve reliability.
+5. PostgreSQL database design
+We'll create six separate databases.
+Database ownership
+auth_db
+Auth Service
+
+users, roles, user_roles, refresh_tokens
+
+product_db
+Product Service
+
+products, categories
+
+inventory_db
+Inventory Service
+
+inventory, stock_movements, reservations
+
+order_db
+Order Service
+
+orders, order_items, outbox_events
+
+payment_db
+Payment Service
+
+payments
+
+notification_db
+Notification Service
+
+notifications
+
+
+The databases can run in one PostgreSQL server initially, but each microservice will have its own database, credentials and ownership.
+A. Auth database
+Database: auth_db
+
+users
+Column	Type	Description
+id	UUID	Primary key
+username	VARCHAR(100)	Unique username
+email	VARCHAR(150)	Unique email
+password	VARCHAR(255)	BCrypt hash
+enabled	BOOLEAN	Account status
+created_at	TIMESTAMP	Creation time
+
+roles
+Column	Type
+id	BIGINT
+name	VARCHAR(50)
+
+Example roles: ROLE_ADMIN, ROLE_CUSTOMER, ROLE_INVENTORY_MANAGER.
+
+user_roles
+- user_id (UUID)
+- role_id (BIGINT)
+Many-to-many relationship between users and roles.
+
+refresh_tokens
+- id (UUID)
+- user_id (UUID)
+- token_hash (VARCHAR)
+- expires_at (TIMESTAMP)
+- revoked (BOOLEAN)
+Store a hash of the refresh token rather than the raw token.
+B. Product database
+Database: product_db
+
+categories
+- id
+- name
+- description
+products
+Column	Type
+id	UUID
+category_id	BIGINT
+name	VARCHAR(150)
+description	TEXT
+sku	VARCHAR(50)
+price	NUMERIC(12,2)
+active	BOOLEAN
+created_at	TIMESTAMP
+
+Relationships:
+- One category can contain multiple products.
+- Each product belongs to one category.
+C. Inventory database
+Database: inventory_db
+
+inventory
+Column	Type
+id	UUID
+product_id	UUID
+available_quantity	INTEGER
+reserved_quantity	INTEGER
+version	BIGINT
+updated_at	TIMESTAMP
+
+stock_movements
+- id
+- product_id
+- movement_type
+- quantity
+- reference_id
+- created_at
+Movement types: STOCK_IN, RESERVED, RELEASED, SOLD.
+
+reservations
+- id
+- order_id
+- product_id
+- quantity
+- status
+- expires_at
+- created_at
+Reservation statuses: RESERVED, CONFIRMED, RELEASED, EXPIRED.
+
+Product IDs are references across services, not cross-database foreign keys.
+D. Order database
+Database: order_db
+
+orders
+Column	Type
+id	UUID
+order_number	VARCHAR(50)
+customer_id	UUID
+total_amount	NUMERIC(12,2)
+status	VARCHAR(30)
+created_at	TIMESTAMP
+
+order_items
+- id
+- order_id
+- product_id
+- product_name
+- unit_price
+- quantity
+- subtotal
+Notice that we store product_name and unit_price as a snapshot.
+
+Why?
+
+Suppose a customer purchases a laptop for ₹60,000. Next week, the product price changes to ₹65,000.
+
+The previous order must still show ₹60,000.
+
+outbox_events
+- id (UUID)
+- aggregate_type
+- aggregate_id
+- event_type
+- payload (JSONB)
+- created_at
+- published_at
+This table will be used when we implement the Transactional Outbox Pattern.
+E. Payment database
+Database: payment_db
+
+payments
+- id
+- order_id
+- transaction_reference
+- amount
+- payment_method
+- status
+- created_at
+Payment statuses: INITIATED, SUCCESS, FAILED, REFUNDED.
+F. Notification database
+Database: notification_db
+
+notifications
+- id
+- event_id
+- recipient_email
+- notification_type
+- subject
+- status
+- retry_count
+- created_at
+- sent_at
+Keep event_id unique to prevent duplicate notifications from being sent when a Kafka message is redelivered.
+Database relationship overview
+
+
+
+
+
+
+
+
+medium.com
+
+
+The most important relationships within the service databases:
+AUTH DB
+users -------- user_roles -------- roles
+
+PRODUCT DB
+categories -------- products
+
+INVENTORY DB
+inventory -------- stock_movements
+inventory -------- reservations
+
+ORDER DB
+orders -------- order_items
+orders -------- outbox_events
+
+PAYMENT DB
+payments
+
+NOTIFICATION DB
+notifications
+
+
+Important interview point: We intentionally avoid database joins across microservices. When the Order Service needs product information, it calls Product Service or uses the product information captured at checkout.
+6. Important SQL queries to implement
+Don't just create entities using JPA. Practice writing actual SQL.
+
+Query 1: Find orders with customer details
+
+Because customer details belong to Auth Service, implement this through service composition rather than a cross-database join.
+
+Query 2: Find total sales by product
+
+Within Order Service's database:
+SELECT
+    product_id,
+    product_name,
+    SUM(quantity) AS total_quantity,
+    SUM(subtotal) AS total_sales
+FROM order_items
+GROUP BY product_id, product_name
+ORDER BY total_sales DESC;
+
+
+Query 3: Find customers with total purchases greater than ₹10,000
+SELECT
+    customer_id,
+    SUM(total_amount) AS total_purchase
+FROM orders
+WHERE status = 'CONFIRMED'
+GROUP BY customer_id
+HAVING SUM(total_amount) > 10000;
+
+
+Query 4: Reserve stock safely
+
+A useful atomic update:
+UPDATE inventory
+SET available_quantity = available_quantity - :qty,
+    reserved_quantity = reserved_quantity + :qty
+WHERE product_id = :productId
+  AND available_quantity >= :qty;
+
+
+Check the number of affected rows. If zero rows were updated, the stock was unavailable.
+
+This prevents overselling when multiple requests compete for the same stock.
+
+7. Complete project folder structure
+I recommend a monorepo for this learning project. It makes it easier to run and debug all services together.
+
+Our repository name:
+
+enterprise-order-inventory-management
+
+enterprise-order-inventory-management/
+│
+├── frontend/
+│   └── eoims-ui/
+│       ├── src/app/
+│       │   ├── core/
+│       │   │   ├── guards/
+│       │   │   ├── interceptors/
+│       │   │   ├── services/
+│       │   │   └── models/
+│       │   ├── shared/
+│       │   │   ├── components/
+│       │   │   └── pipes/
+│       │   ├── features/
+│       │   │   ├── auth/
+│       │   │   ├── dashboard/
+│       │   │   ├── products/
+│       │   │   ├── inventory/
+│       │   │   ├── cart/
+│       │   │   └── orders/
+│       │   └── app.routes.ts
+│       └── package.json
+│
+├── backend/
+│   ├── api-gateway/
+│   ├── eureka-server/
+│   ├── auth-service/
+│   ├── product-service/
+│   ├── inventory-service/
+│   ├── order-service/
+│   ├── payment-service/
+│   └── notification-service/
+│
+├── infrastructure/
+│   ├── docker-compose.yml
+│   ├── postgres/
+│   ├── kafka/
+│   └── prometheus/
+│
+├── docs/
+│   ├── architecture/
+│   ├── database/
+│   ├── api/
+│   └── interview-notes/
+│
+└── README.md
+
+
+
+Standard Spring Boot package structure
+Every microservice should follow a consistent layered architecture.
+
+For example, order-service:
+
+order-service/
+└── src/main/java/com/eoims/order/
+    ├── config/
+    │   ├── SecurityConfig.java
+    │   ├── RestClientConfig.java
+    │   └── KafkaConfig.java
+    │
+    ├── controller/
+    │   └── OrderController.java
+    │
+    ├── service/
+    │   ├── OrderService.java
+    │   └── impl/
+    │       └── OrderServiceImpl.java
+    │
+    ├── repository/
+    │   └── OrderRepository.java
+    │
+    ├── entity/
+    │   ├── Order.java
+    │   └── OrderItem.java
+    │
+    ├── dto/
+    │   ├── request/
+    │   └── response/
+    │
+    ├── client/
+    │   ├── InventoryClient.java
+    │   └── PaymentClient.java
+    │
+    ├── kafka/
+    │   ├── OrderEventProducer.java
+    │   └── OrderEvent.java
+    │
+    ├── exception/
+    │   ├── GlobalExceptionHandler.java
+    │   └── OrderNotFoundException.java
+    │
+    └── OrderServiceApplication.java
+
+
+
+Follow this pattern for all services, adding only the packages each service needs.
+Angular architecture
+We'll use feature-based organization and lazy-loaded routes.
+export const routes: Routes = [
+  {
+    path: 'auth',
+    loadChildren: () =>
+      import('./features/auth/auth.routes')
+        .then(m => m.AUTH_ROUTES)
+  },
+  {
+    path: 'products',
+    canActivate: [authGuard],
+    loadChildren: () =>
+      import('./features/products/products.routes')
+        .then(m => m.PRODUCT_ROUTES)
+  },
+  {
+    path: 'orders',
+    canActivate: [authGuard],
+    loadChildren: () =>
+      import('./features/orders/orders.routes')
+        .then(m => m.ORDER_ROUTES)
+  },
+  {
+    path: 'admin',
+    canActivate: [roleGuard],
+    data: { roles: ['ROLE_ADMIN'] },
+    loadChildren: () =>
+      import('./features/admin/admin.routes')
+        .then(m => m.ADMIN_ROUTES)
+  }
+];
+
+
+We'll also implement:
+- Functional HTTP interceptors.
+- Functional route guards.
+- Reactive Forms.
+- RxJS operators.
+- Angular Signals.
+- Shared components.
+- Role-based UI rendering.
+We'll use a modern standalone Angular architecture rather than forcing NgModules everywhere. Lazy loading can be implemented using loadChildren or loadComponent.
+
+8. API design
+We'll document all APIs in Swagger.
+
+Here is the initial API contract.
+Service	Method	Endpoint
+Auth	POST	/api/auth/register
+Auth	POST	/api/auth/login
+Auth	POST	/api/auth/refresh
+Auth	POST	/api/auth/logout
+Product	GET	/api/products
+Product	GET	/api/products/{id}
+Product	POST	/api/products
+Product	PUT	/api/products/{id}
+Product	DELETE	/api/products/{id}
+Inventory	GET	/api/inventory/{productId}
+Inventory	POST	/api/inventory/reserve
+Inventory	POST	/api/inventory/release
+Order	POST	/api/orders
+Order	GET	/api/orders/{id}
+Order	GET	/api/orders/my-orders
+Order	PUT	/api/orders/{id}/cancel
+Payment	POST	/api/payments/process
+Notification	GET	/api/notifications
+
+Example checkout request:
+{
+  "items": [
+    {
+      "productId": "product-uuid",
+      "quantity": 2
+    }
+  ],
+  "paymentMethod": "CARD"
+}
+
+
+Example response:
+{
+  "orderId": "order-uuid",
+  "orderNumber": "EOIMS-10001",
+  "status": "CONFIRMED",
+  "totalAmount": 120000.00,
+  "message": "Order placed successfully"
+}
+
+
+We should calculate product prices on the backend, never trust prices supplied by Angular.
+
+9. Security architecture
+This will be one of our biggest interview topics.
+
+We'll implement security at two levels:
+
+Level 1: API Gateway
+- Accept requests from Angular.
+- Validate JWT.
+- Route requests.
+- Apply CORS and rate limiting.
+- Reject unauthorized requests.
+Level 2: Individual microservices
+- Validate JWT independently.
+- Apply role-based authorization.
+- Protect service endpoints.
+- Avoid trusting forwarded user roles blindly.
+We'll use Spring Security Resource Server with JWT support in the business services, rather than manually implementing JWT verification in every service.
+Authentication flow
+Angular Login Form
+
+Auth Service → AuthenticationManager
+
+UserDetailsService → Database
+
+JWT access token generated using private key
+
+Angular HTTP Interceptor attaches token
+
+Gateway validates JWT and routes request
+
+Microservice validates JWT and checks authorities
+
+For token design, we'll use:
+- RS256 asymmetric signing.
+- Private key held only by Auth Service.
+- Public key used by Gateway and resource services.
+- Short-lived access token.
+- Rotating refresh tokens.
+- HttpOnly, Secure and appropriate SameSite cookie for refresh-token transport.
+We'll also implement method-level authorization:
+@PreAuthorize("hasRole('ADMIN')")
+@PostMapping("/products")
+public ResponseEntity<ProductResponse> createProduct(
+        @Valid @RequestBody ProductRequest request) {
+
+    return ResponseEntity.ok(productService.create(request));
+}
+
+
+Interview question: What is the difference between authentication and authorization?
+- Authentication identifies who the user is.
+- Authorization decides what that user is allowed to do.
+We will implement both.
+
+10. Distributed transaction design – Saga Pattern
+We'll spend considerable time on this because it is a common senior Java microservices interview topic.
+
+Suppose the following operations happen:
+1. Order is created.
+2. Inventory is reserved.
+3. Payment is processed.
+4. Order is confirmed.
+What happens if payment fails after inventory reservation?
+
+We cannot simply roll back the PostgreSQL transaction across all services.
+
+Instead, we'll implement a Saga with compensating operations.
+Order Saga state machine
+PENDING
+
+
+INVENTORY_RESERVED
+
+
+PAYMENT_SUCCESS
+
+
+CONFIRMED
+
+
+Failure path
+PAYMENT_FAILED
+
+
+Release reserved inventory
+
+CANCELLED
+
+
+We'll use an orchestration-based Saga initially:
+- Order Service coordinates the workflow.
+- Inventory Service owns inventory reservation and release.
+- Payment Service owns payment processing.
+- Each service commits its own local transaction.
+- Order Service records workflow status and executes compensation when necessary.
+We'll also cover:
+Concept	Why we need it
+@Transactional	Atomic database operations inside one service
+Optimistic locking	Prevent concurrent stock updates
+Saga	Distributed business transaction
+Compensation	Reverse successful earlier steps
+Idempotency key	Avoid duplicate order/payment processing
+Outbox Pattern	Reliably publish events after database commits
+Retry	Handle temporary failures
+Dead-letter topic	Isolate repeatedly failing events
+
+One important detail: an email failure must not reverse a successful order. Notification delivery is a separate, eventually consistent operation.
+
+11. Implementation roadmap – 8 weeks
+Your available time is 3–4 hours per day.
+
+We'll use this schedule:
+- 2 hours: implementation.
+- 45 minutes: understand the underlying concept.
+- 30 minutes: interview questions.
+- 15 minutes: testing and documentation.
+Week-by-week plan
+1. Week 1 – Foundation and PostgreSQL
+   Architecture + Database
+   - Set up Java, Maven, Angular, PostgreSQL.
+   - Create Git repository.
+   - Build Eureka Server and API Gateway.
+   - Create database schemas and initial entities.
+   - Implement Product Service CRUD.
+   Interview preparation:
+   - Spring Boot auto-configuration.
+   - Dependency injection.
+   - JPA and Hibernate internals.
+   - Entity relationships.
+   - SQL joins and indexing.
+   Deliverable: Running Product Service with PostgreSQL.
+2. Week 2 – Authentication and Authorization
+   Spring Security + JWT
+   - Registration and login.
+   - BCrypt password encryption.
+   - JWT generation and validation.
+   - Custom security configuration.
+   - Role-based access control.
+   - Refresh-token implementation.
+   Interview preparation:
+   - AuthenticationManager.
+   - UserDetailsService.
+   - Security filter chain.
+   - OncePerRequestFilter.
+   - JWT structure and signature.
+   - CORS and CSRF.
+   Deliverable: Secure APIs with JWT and roles.
+3. Week 3 – Angular Frontend
+   Angular + TypeScript
+   - Login and registration screens.
+   - Product dashboard.
+   - Lazy loading.
+   - HTTP interceptors.
+   - Route guards.
+   - Reactive forms.
+   - Product search and pagination.
+   Interview preparation:
+   - Component lifecycle.
+   - Observables and Subjects.
+   - RxJS operators.
+   - Interceptors.
+   - Lazy loading.
+   - Signals and change detection.
+   Deliverable: Angular integrated with secure APIs.
+4. Week 4 – Inventory and Order Services
+   Microservices + REST
+   - Build Inventory Service.
+   - Build Order Service.
+   - REST communication using Spring HTTP Interface or WebClient.
+   - Implement order and order-item persistence.
+   - Stock reservation.
+   - Concurrency handling.
+   Interview preparation:
+   - Microservices architecture.
+   - Eureka discovery.
+   - API Gateway.
+   - Feign vs WebClient vs RestClient.
+   - Transactions and isolation.
+   - Optimistic vs pessimistic locking.
+   Deliverable: Customer can place an order with stock validation.
+5. Week 5 – Kafka Integration
+   Event-driven architecture
+   - Install Kafka.
+   - Create topics.
+   - Implement producers and consumers.
+   - Configure consumer groups.
+   - Publish order events.
+   - Retry and dead-letter handling.
+   Interview preparation:
+   - Kafka architecture.
+   - Partitions and offsets.
+   - Consumer groups.
+   - Delivery semantics.
+   - At-least-once vs exactly-once.
+   - Idempotent consumers.
+   Deliverable: Working event-driven communication.
+6. Week 6 – Payment, Saga and Email
+   Advanced backend
+   - Build Payment Service.
+   - Implement Saga orchestration.
+   - Implement compensation.
+   - Create Kafka-based email notifications.
+   - Add notification history.
+   - Implement Outbox Pattern.
+   Interview preparation:
+   - Distributed transactions.
+   - Saga orchestration vs choreography.
+   - Outbox Pattern.
+   - Eventual consistency.
+   - Retry and compensation.
+   Deliverable: End-to-end order workflow with email.
+7. Week 7 – Testing and Reliability
+   Testing + Production concepts
+   - JUnit 5.
+   - Mockito.
+   - Integration testing.
+   - Testcontainers with PostgreSQL.
+   - Global exception handling.
+   - Validation.
+   - Logging and Actuator.
+   - Security and concurrency tests.
+   Interview preparation:
+   - Unit vs integration testing.
+   - Mockito annotations.
+   - Spring test lifecycle.
+   - Memory leaks.
+   - Connection pooling.
+   - Observability.
+   Deliverable: Tested and reliable application.
+8. Week 8 – Docker and Interview Preparation
+   Final project
+   - Dockerize all services.
+   - Docker Compose.
+   - Configure environment variables.
+   - Swagger documentation.
+   - Complete frontend dashboard.
+   - Architecture diagrams.
+   - GitHub README.
+   - Mock interviews.
+   Interview preparation:
+   - System design.
+   - Architecture decisions.
+   - Production failure scenarios.
+   - Performance optimization.
+   - End-to-end project explanation.
+   Deliverable: Complete runnable project and interview-ready documentation.
+
+12. Interview preparation strategy
+For every feature we develop, we'll prepare three levels of interview questions.
+Level	Example
+Basic	What is @Transactional?
+Intermediate	How does Spring manage transactions internally?
+Advanced	What happens if a Kafka event is published but the database transaction rolls back?
+
+Some additional questions we'll deliberately demonstrate in the project:
+1. How does Spring Security identify the current authenticated user?
+2. Why is OncePerRequestFilter used?
+3. How does API Gateway communicate with Eureka?
+4. How do you prevent duplicate Kafka message processing?
+5. How do you handle service unavailability?
+6. How do you prevent race conditions in inventory?
+7. What happens if the Order Service crashes during payment processing?
+8. How do you avoid N+1 queries in Hibernate?
+9. How do you handle database connection pool exhaustion?
+10. How do you implement circuit breakers?
+My recommendation: Maintain a docs/interview-notes/ folder and document the answer to each question with an example from our own implementation. This will be much more valuable than memorizing standalone interview answers.
+13. Definition of completion
+Before calling this project complete, we'll verify these scenarios.
+Project acceptance checklist
+0/13 completed
+
+
+
+[ ] Customer can register and log in using JWT.
+[ ] Admin can create, update and delete products.
+[ ] Customer cannot access admin APIs.
+[ ] Angular lazy loads feature routes.
+[ ] Angular interceptor attaches JWT correctly.
+[ ] Order Service communicates with Inventory using REST.
+[ ] Two customers cannot reserve the same last item.
+[ ] Payment failure triggers inventory compensation.
+[ ] Kafka delivers order events to Notification Service.
+[ ] Email is sent asynchronously.
+[ ] Duplicate Kafka events do not create duplicate notifications.
+[ ] All services run using Docker Compose.
+[ ] Unit and integration tests pass.
+
+14. Let's start: Week 1, Day 1
+Our first development milestone is to establish the development environment and repository.
+
+Recommended tools
+Tool	Choice
+Java	JDK 21
+IDE	IntelliJ IDEA
+Frontend IDE	VS Code
+Backend build	Maven
+Frontend	Angular
+Database	PostgreSQL
+API testing	Postman
+Database client	DBeaver
+Version control	Git + GitHub
+Containers	Docker Desktop
+
+Day 1 tasks
+- [ ] Create GitHub repository enterprise-order-inventory-management.
+- [ ] Create the frontend and backend root folders.
+- [ ] Install/configure JDK 21.
+- [ ] Configure Maven.
+- [ ] Configure PostgreSQL.
+- [ ] Create the six databases.
+- [ ] Create the initial Angular application.
+- [ ] Create the Eureka Server Spring Boot application.
+Initial database creation script
+CREATE DATABASE auth_db;
+CREATE DATABASE product_db;
+CREATE DATABASE inventory_db;
+CREATE DATABASE order_db;
+CREATE DATABASE payment_db;
+CREATE DATABASE notification_db;
+
+
+We'll create the individual tables using Flyway migrations rather than manually changing database schemas. This also gives us an important enterprise development concept to discuss in interviews.
+
+One important development rule
+For each module, we'll follow this sequence:
+1. Understand the business requirement.
+2. Understand the architecture.
+3. Discuss the interview concepts.
+4. Implement the backend.
+5. Test using Postman.
+6. Implement Angular integration.
+7. Test end-to-end.
+8. Prepare interview questions based on the implementation.
+This ensures that you're learning the reasoning behind the code, not just copying it.
+
+Our first milestone: Get Eureka Server, API Gateway, PostgreSQL and Angular running locally.
+
+When you're ready, tell me "Start Week 1 Day 1". We'll begin with the exact Spring Initializr dependencies, Maven configuration, project creation and initial setup, one step at a time.

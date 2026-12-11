@@ -1,0 +1,25 @@
+########################################## API - GATEWAY ##########################################
+Q1. Difference between GlobalFilter and GatewayFilter?
+GlobalFilter	                 		 GatewayFilter
+Applies across Gateway routes    	Applied to selected routes
+Implements GlobalFilter	            Implements GatewayFilter
+Common logging and tracing			Route-specific processing
+Registered as a Spring bean			Can be configured through a route
+
+Q2. Why is Spring Cloud Gateway reactive?
+It uses Spring WebFlux and Project Reactor to support non-blocking request processing. 
+This helps it handle many concurrent requests without dedicating one blocked thread per request.
+
+Q3. What is GatewayFilterChain?
+It represents the remaining filters in the Gateway processing chain. 
+Calling chain.filter(exchange) passes the request forward.
+
+Q4. What is the purpose of Ordered?
+It controls filter execution priority. 
+Lower values execute earlier in the pre-processing phase; response processing unwinds in reverse order.
+
+Q5. Can we use Spring MVC controllers inside API Gateway?
+Our Gateway uses the WebFlux server implementation. 
+We should keep it reactive and avoid adding Spring MVC dependencies to the Gateway application.
+
+
