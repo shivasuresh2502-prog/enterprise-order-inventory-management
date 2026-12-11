@@ -1,0 +1,116 @@
+Git commands – Project cheat sheet
+1. Check repository status
+Command	Purpose
+git status	Check modified, staged and untracked files
+git branch --show-current	Check current branch
+git branch -a	List all local and remote branches
+git remote -v	Check GitHub repository URL
+git log --oneline -5	View last 5 commits
+
+2. Stage and commit code
+Command	Purpose
+git add .	Stage all changes under current directory
+git add filename	Stage a specific file
+git add backend/api-gateway/	Stage API Gateway changes
+git diff	See unstaged code changes
+git diff --staged	Review staged changes
+git commit -m "message"	Commit staged changes
+
+3. Pull and push
+These are the most important commands for your daily workflow.
+Command	Purpose
+git fetch origin	Download latest remote information
+git pull origin develop	Pull latest develop branch
+git pull --rebase origin develop	Pull remote changes and replay your local commits
+git push origin develop	Push your changes to GitHub
+
+4. Branch management
+Command	Purpose
+git switch develop	Switch to develop
+git switch feature/api-gateway	Switch to API Gateway branch
+git switch -c feature/new-feature	Create and switch to new branch
+git branch	List local branches
+git branch -d branch-name	Delete a merged local branch
+
+5. Undo and conflict management
+Command	Purpose
+git restore --staged filename	Unstage a file
+git restore filename	Discard unstaged changes to a file
+git stash	Temporarily save working changes
+git stash pop	Restore stashed changes
+git rebase --continue	Continue after resolving rebase conflicts
+git rebase --abort	Cancel an ongoing rebase
+
+Be careful with git restore filename: it discards your uncommitted edits.
+
+Your daily Git workflow
+Recommended workflow
+Use this sequence whenever you work on your project.
+
+Step 1 – Start development
+git switch develop
+git pull --rebase origin develop
+git status
+
+
+Step 2 – Make your code changes
+
+For example:
+- API Gateway
+- Product Service
+- Order Service
+- Inventory Service
+- Angular UI
+Step 3 – Stage your changes
+git add .
+git status
+
+
+Step 4 – Commit your changes
+git commit -m "feat: implement order service"
+
+
+Step 5 – Push to GitHub
+git push origin develop
+
+
+Step 6 – Verify
+git status
+git log --oneline -5
+
+
+6. Five commands to memorize first
+1
+git status
+
+Check your changes
+
+
+2
+git add .
+
+Stage your changes
+
+
+3
+git commit -m "message"
+
+Save your changes locally
+
+
+4
+git pull --rebase origin develop
+
+Get latest remote changes
+
+
+5
+git push origin develop
+
+Upload your commits to GitHub
+
+
+
+Important for your project: Never use git push --force on shared develop or main branches. If Git rejects your push with fetch first, fetch and inspect the branch history before integrating remote changes.
+
+
