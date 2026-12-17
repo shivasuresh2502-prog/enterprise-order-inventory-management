@@ -1,6 +1,6 @@
 package com.miso.eoims.auth_service.controller;
 
-import com.miso.eoims.auth_service.dto.request.RegisterRequest;
+import com.miso.eoims.auth_service.dto.request.RegisterRequest;import com.miso.eoims.auth_service.dto.request.ServiceTokenRequest;import com.miso.eoims.auth_service.dto.response.ServiceTokenResponse;import com.miso.eoims.auth_service.service.ServiceTokenService;
 import com.miso.eoims.auth_service.dto.response.RegisterResponse;
 import com.miso.eoims.auth_service.service.AuthResult;
 import com.miso.eoims.auth_service.service.AuthService;
@@ -31,17 +31,27 @@ import java.time.Duration;
 public class AuthController {
 
     private final AuthService authService;
+    private final ServiceTokenService serviceTokenService;
     private final boolean secureCookie;
     private final long refreshTokenExpiration;
 
     public AuthController(
             AuthService authService,
+            ServiceTokenService serviceTokenService,
             @Value("${security.cookie.secure:false}") boolean secureCookie,
             @Value("${security.jwt.refresh-token-expiration}") long refreshTokenExpiration) {
 
         this.authService = authService;
+        this.serviceTokenService = serviceTokenService;
         this.secureCookie = secureCookie;
         this.refreshTokenExpiration = refreshTokenExpiration;
+    }
+
+
+    @PostMapping("/service-token")
+    public ServiceTokenResponse serviceToken(
+            @Valid @RequestBody ServiceTokenRequest request) {
+        return serviceTokenService.issue(request);
     }
 
     @PostMapping("/register")

@@ -100,3 +100,40 @@ CREATE INDEX idx_refresh_tokens_expires_at
 
 ######################################################################################################
 
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_name IN (
+      'inventory',
+      'inventory_reservations',
+      'inventory_reservation_items',
+      'flyway_schema_history'
+  )
+ORDER BY table_name;
+
+SELECT installed_rank, version, description, success
+FROM flyway_schema_history
+ORDER BY installed_rank;
+
+#######################################################################################################
+ORDER
+
+
+SELECT datname
+FROM pg_database
+WHERE datname = 'order_db';
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+ORDER BY table_name;
+
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_name = 'orders'
+ORDER BY ordinal_position;
+
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_name = 'order_items'
+ORDER BY ordinal_position;
