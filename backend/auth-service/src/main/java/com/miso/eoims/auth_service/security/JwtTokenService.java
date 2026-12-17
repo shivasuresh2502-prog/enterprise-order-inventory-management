@@ -1,5 +1,7 @@
-
 package com.miso.eoims.auth_service.security;
+
+import com.miso.eoims.auth_service.entity.User;
+import com.miso.eoims.auth_service.repository.UserRepository;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -18,16 +20,19 @@ import java.util.List;
 public class JwtTokenService {
 
     private final JwtEncoder jwtEncoder;
+    private final UserRepository userRepository;
     private final String issuer;
     private final long expirationSeconds;
 
     public JwtTokenService(
             JwtEncoder jwtEncoder,
+            UserRepository userRepository,
             @Value("${security.jwt.issuer}") String issuer,
             @Value("${security.jwt.access-token-expiration}")
             long expirationSeconds) {
 
         this.jwtEncoder = jwtEncoder;
+        this.userRepository = userRepository;
         this.issuer = issuer;
         this.expirationSeconds = expirationSeconds;
     }
@@ -35,6 +40,16 @@ public class JwtTokenService {
     public String generateAccessToken(Authentication authentication) {
 
         Instant now = Instant.now();
+
+        String email = authentication.getName();
+
+        // Resolve the actual user from the database
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new IllegalStateException(
+                                "Authenticated user not found: " + email
+                        )
+                );
 
         List<String> roles = authentication.getAuthorities()
                 .stream()
@@ -44,10 +59,40 @@ public class JwtTokenService {
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(issuer)
-                .subject(authentication.getName())
+                .subject(email)
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(expirationSeconds))
+                .claim("userId", user.getId().toString())
                 .claim("roles", roles)
+                .build();
+
+        JwsHeader header = JwsHeader
+                .with(SignatureAlgorithm.RS256)
+                .build();
+
+        return jwtEncoder.encode(
+                JwtEncoderParameters.from(header, claims)
+        ).getTokenValue();
+    }
+
+    /**
+     * Issues a short-lived machine token for an explicitly configured service client.
+     */
+    public String generateServiceToken(
+            String clientId,
+            long serviceExpirationSeconds
+    ) {
+
+        Instant now = Instant.now();
+
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(issuer)
+                .subject(clientId)
+                .issuedAt(now)
+                .expiresAt(now.plusSeconds(serviceExpirationSeconds))
+                .audience(List.of("inventory-service"))
+                .claim("roles", List.of("ORDER_SERVICE"))
+                .claim("token_type", "service")
                 .build();
 
         JwsHeader header = JwsHeader
